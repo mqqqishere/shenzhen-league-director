@@ -30,9 +30,9 @@ addEventListener('message',e=>{
  if(['opening','standby','game','sponsors'].includes(e.data.scene)){selected=e.data.scene;previewLayout=e.data.hudLayout==='original'?'original':'league';picked=performance.now()}
 });
 function audioAt(seconds,active){
- if(silent||!active||seconds<0||seconds>=10){if(!fx.paused)fx.pause();return}
+ if(silent||!active||seconds<0||seconds>=openingEnd/1000){if(!fx.paused)fx.pause();return}
  if(audioBlocked)return;
- fx.volume=seconds>=8.2?(state.stingerVolume??100)/100:1;
+ fx.volume=seconds>=runtime.opening/1000?(state.stingerVolume??100)/100:1;
  if(fx.readyState>=1&&Math.abs(fx.currentTime-seconds)>.12)fx.currentTime=seconds;
  if(fx.paused&&!pendingSound){pendingSound=true;fx.play().catch(err=>{audioBlocked=err.name==='NotAllowedError'}).finally(()=>pendingSound=false)}
 }
@@ -103,19 +103,19 @@ function frame(now){
  const serverNow=serverAnchor+now-receivedAt;
  let scene=preview?selected:state.scene,t=Math.max(0,preview?now-picked:serverNow-state.start);
  let wipeMs=preview||!state.wipe?-1:serverNow-state.wipe;
- if(wipeMs>=0&&wipeMs<850&&state.prev){scene=state.prev.scene;t=Math.max(0,serverNow-state.prev.start)}
- if(preview&&scene==='opening')t%=12600;
- if(scene==='opening'&&t>=10000){scene='game';t-=10000}
+ if(wipeMs>=0&&wipeMs<stingerCut&&state.prev){scene=state.prev.scene;t=Math.max(0,serverNow-state.prev.start)}
+ if(preview&&scene==='opening')t%=openingEnd+2600;
+ if(scene==='opening'&&t>=openingEnd){scene='game';t-=openingEnd}
  if(windowMode&&captureLost&&scene==='game'){scene='standby';wipeMs=-1;t=Math.max(0,t)}
- const inGame=scene==='game'||scene==='opening'&&t>=9050;
- const limit=wipeMs>=0&&wipeMs<1800?60:scene==='standby'?12:scene==='game'?30:60;
+ const inGame=scene==='game'||scene==='opening'&&t>=runtime.opening+stingerCut;
+ const limit=wipeMs>=0&&wipeMs<runtime.transition?60:scene==='standby'?12:scene==='game'?30:60;
  if(now-lastDraw<1000/(silent?Math.min(24,limit):limit)-1.5)return;lastDraw=now;
- const layout=preview?previewLayout:wipeMs>=0&&wipeMs<850&&state.prev?state.prev.hudLayout:state.hudLayout;
+ const layout=preview?previewLayout:wipeMs>=0&&wipeMs<stingerCut&&state.prev?state.prev.hudLayout:state.hudLayout;
  feedMode(inGame);drawHUD(state,inGame,preview,layout);
  if(scene==='opening')film.render('handoff',t);
  else if(scene==='game')film.render('hud',t);
  else film.render(scene,t);
- if(wipeMs>=0&&wipeMs<1800){transition(wipeMs);audioAt(8.2+wipeMs/1000,true)}
+ if(wipeMs>=0&&wipeMs<runtime.transition){transition(wipeMs);audioAt((runtime.opening+wipeMs)/1000,true)}
  else audioAt(t/1000,scene==='opening');
  timed={scene,t,inGame,wipeMs};
 }

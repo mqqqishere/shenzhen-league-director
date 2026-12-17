@@ -13,7 +13,7 @@ for(const [i,id] of order.entries()){
  b.onclick=()=>pick(id);$('scenes').append(b);
 }
 function paint(){
- const current=s?.scene||'standby',during=!!s?.wipe&&Date.now()-s.wipe<1800;
+ const current=s?.scene||'standby',during=!!s?.wipe&&Date.now()-s.wipe<s.wipeDuration;
  $('connection').textContent=online?'本机在线':'服务未连接';$('connection').classList.toggle('ok',online);
  $('previewTitle').textContent=titles[selected];$('liveTitle').textContent=titles[current];
  $('previewNote').textContent=['opening','game'].includes(selected)?'演练底图 · 无实时数据时展示模拟选手':'仅导播可见';

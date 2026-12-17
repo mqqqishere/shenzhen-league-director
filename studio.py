@@ -30,6 +30,9 @@ ROOT = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).resol
 PORT = 17826
 MAX_TEAMS = 32
 HUD_TIMEOUT = 8500
+WIPE_MS = 3400
+CUT_MS = 2200
+OPENING_MS = 8200 + WIPE_MS
 SCENES = {'standby', 'opening', 'game', 'sponsors'}
 TOKEN = secrets.token_urlsafe(24)
 clock = lambda: round(time.time() * 1000)
@@ -79,13 +82,13 @@ class Studio:
     def touch(self):
         self.serial+=1;self.cv.notify_all()
     def advance(self,now):
-        if self.scene=='opening' and now>=self.start+10000:
-            self.scene='game';self.start+=10000;self.prev=None;self.wipe=0;self.rev+=1;self.touch()
+        if self.scene=='opening' and now>=self.start+OPENING_MS:
+            self.scene='game';self.start+=OPENING_MS;self.prev=None;self.wipe=0;self.rev+=1;self.touch()
     def snap(self):
         now=clock();self.advance(now)
         stale=self.hstatus=='live' and now-self.last>HUD_TIMEOUT
         return dict(session=self.session,serial=self.serial,rev=self.rev,planRev=self.plan_rev,now=now,
-                    scene=self.scene,start=self.start,prev=self.prev,wipe=self.wipe,outputs=self.outputs,gameAt=self.game_at,
+                    scene=self.scene,start=self.start,prev=self.prev,wipe=self.wipe,wipeDuration=WIPE_MS,outputs=self.outputs,gameAt=self.game_at,
                     url=self.cfg['url'],map=self.cfg['map'],enabled=self.cfg['enabled'],stingerVolume=self.cfg['stingerVolume'],
                     skin=self.cfg['skin'],hudLayout=self.cfg['hudLayout'],hud='stale' if stale else self.hstatus,last=self.last,
                     roundScore=self.score if now-self.score_at<=HUD_TIMEOUT else None,
@@ -100,7 +103,7 @@ class Studio:
             if cmd=='take' or cmd=='safe':
                 target='standby' if cmd=='safe' else body['scene']
                 if target not in SCENES: raise ValueError('未知场景。')
-                if cmd=='take' and (body.get('rev')!=self.rev or self.wipe and now<self.wipe+1800): raise RuntimeError('节目已切换，请确认当前画面后再试。')
+                if cmd=='take' and (body.get('rev')!=self.rev or self.wipe and now<self.wipe+WIPE_MS): raise RuntimeError('节目已切换，请确认当前画面后再试。')
                 use_wipe=cmd=='take' and body.get('style')=='wipe' and target!='opening'
                 old_layout=self.cfg['hudLayout']
                 if target in ('opening','game') and 'hudLayout' in body:
@@ -109,7 +112,7 @@ class Studio:
                     if layout!=old_layout:self.save({**self.cfg,'hudLayout':layout})
                 if target=='opening' or (target=='game' and self.game_at is None):self.game_at=now
                 self.prev={'scene':self.scene,'start':self.start,'hudLayout':old_layout} if use_wipe else None
-                self.scene=target;self.wipe=now if use_wipe else 0;self.start=now+(850 if use_wipe else 0);self.rev+=1
+                self.scene=target;self.wipe=now if use_wipe else 0;self.start=now+(CUT_MS if use_wipe else 0);self.rev+=1
             elif cmd in {'hud','link','plan','map'}:
                 new=copy.deepcopy(self.cfg)
                 if cmd=='hud':new['enabled']=bool(body['enabled'])

@@ -12,7 +12,8 @@ const partners=[
  {id:'jd',name:'京东 MALL 深圳南山',dark:false},
  {id:'wantwant',name:'旺旺集团',dark:false}
 ];
-const runtime={opening:8200,standby:6000*partners.length,transition:1800,sponsors:7000*partners.length,hud:6000*partners.length,handoff:28000};
+const runtime={opening:8200,standby:6000*partners.length,transition:3400,sponsors:7000*partners.length,hud:6000*partners.length,handoff:29600};
+const stingerCut=2200, openingEnd=runtime.opening+runtime.transition;
 const sat=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=sat(x);return x*x*(3-2*x)};
 const ramp=(x,a,b)=>smooth((x-a)/(b-a));
@@ -232,17 +233,17 @@ function opening(t,still=false){
 // in time so the OBS source and each monitor can seek independently.
 const sInk = [
  // part, pen direction in the master, projected start/end, pen in/out (ms)
- [0,-1, 1,-264, 136,  45,121],
- [5, 1, 1, 199, 510, 103,161],
- [4, 1,-1,-133, 133, 144,196],
- [3, 1, 1, 385, 705, 179,229],
- [6,-1, 1,-142, 266, 208,269]
+ [0,-1, 1,-264, 136,  72,196],
+ [5, 1, 1, 199, 510, 164,264],
+ [4, 1,-1,-133, 133, 236,321],
+ [3, 1, 1, 385, 705, 292,375],
+ [6,-1, 1,-142, 266, 340,440]
 ];
 const zInk = new Path2D('M49 141 V69 Q49 49 69 49 H381 Q401 49 401 69 V103 L178 325 H401 V381 Q401 401 381 401 H69 Q49 401 49 381 V347 L272 125 H49 Z');
 const zStrokes = [
-  [[49,85],[401,85],478,555],
-  [[366,84],[63,387],542,629],
-  [[49,364],[401,364],626,690]
+  [[49,85],[401,85],1295,1430],
+  [[366,84],[63,387],1408,1557],
+  [[49,364],[401,364],1552,1660]
 ];
 const szPaper='#fcfcfa', szBlue='#1226ff', szRed='#ff101b';
 function inkTile(i){
@@ -267,7 +268,7 @@ function drawLeagueS(t){
 function drawLeagueZ(t){
  // Extend the original corner pieces while the full Z is being written.
  // Its temporary bridges slip behind the S at the two crossings.
- if(t<=478)return;
+ if(t<=zStrokes[0][2])return;
  ctx.save();
 
  ctx.beginPath();
@@ -292,9 +293,9 @@ function drawLeagueZ(t){
 function szCorner(t,reverse){
  ctx.save();
  if(reverse){ctx.translate(W,H);ctx.rotate(Math.PI)}
- const start=reverse?330:110;
- const settle=1-Math.pow(1-sat((t-start)/550),3);
- const travel=(1-settle)*500+ramp(t,1170,1540)*610;
+ const start=reverse?395:120;
+ const settle=1-Math.pow(1-sat((t-start)/710),3);
+ const travel=(1-settle)*500+ramp(t,2660,3080)*610;
  ctx.translate(-travel,-travel);
  const hue=reverse?szRed:szBlue;
  const turn=new Path2D('M-85 825 L502 238 Q591 149 502 60 L340 -102');
@@ -306,7 +307,7 @@ function szCorner(t,reverse){
  ctx.save();ctx.translate(-429,0);ctx.strokeStyle='#090910';ctx.lineWidth=9;ctx.stroke(turn);ctx.restore();
  // Hairline echo and a short moving colour registration on the outer rail.
  ctx.save();ctx.translate(-226,0);
- ctx.setLineDash([124,1600]);ctx.lineDashOffset=-mix(120,1040,ramp(t,start,1260));
+ ctx.setLineDash([124,1600]);ctx.lineDashOffset=-mix(120,1040,ramp(t,start,2770));
  ctx.strokeStyle=hue;ctx.lineWidth=4;ctx.stroke(turn);ctx.restore();
  ctx.restore();
 }
@@ -319,13 +320,14 @@ function szWindow(lo,hi){
  ctx.lineTo(hi-H,H);ctx.lineTo(lo-H,H);ctx.closePath();ctx.clip();
 }
 function szSignature(t){
- const join=ramp(t,753,850), settle=ramp(t,689,850), lift=ramp(t,1140,1280);
- const k=1.48-.27*ramp(t,264,463)-.19*settle+.11*lift;
- const rotation=(1-ramp(t,315,465))*Math.PI/4;
+ // Give the upright S, its tilted pose, the Z and the crest distinct holds.
+ const join=ramp(t,2035,stingerCut), settle=ramp(t,2000,stingerCut), lift=ramp(t,2670,2810);
+ const k=1.62-.14*ramp(t,830,1105)-.46*settle+.11*lift;
+ const rotation=(1-ramp(t,830,1105))*Math.PI/4;
  ctx.save();ctx.translate(960,540-108*(settle-lift));ctx.scale(k,k);
  ctx.rotate(rotation);ctx.translate(-225,-225);
  if(join<1){
-  ctx.globalAlpha=1-.88*ramp(t,476,565);
+  ctx.globalAlpha=1-.92*ramp(t,1290,1440);
   drawLeagueS(t);
   ctx.globalAlpha=1;
   drawLeagueZ(t);
@@ -341,17 +343,17 @@ function szSignature(t){
  }
  ctx.restore();
  for(const [id,y,w,delay] of [['zh',698,398,0],['en',813,391,40]]){
-  const f=ramp(t,751+delay,858+delay)-ramp(t,1100+delay,1218+delay);
+  const f=ramp(t,2090+delay,2215+delay)-ramp(t,2620+delay,2740+delay);
   if(f<=0)continue;
   const h=w*pics[id].height/pics[id].width;
   ctx.save();ctx.beginPath();ctx.rect(960-w/2-1,y-1,w+2,h+2);ctx.clip();
-  ctx.drawImage(pics[id+'Black'],960-w/2,y+(t<1000?1:-1)*(1-f)*(h+3),w,h);
+  ctx.drawImage(pics[id+'Black'],960-w/2,y+(t<2400?1:-1)*(1-f)*(h+3),w,h);
   ctx.restore();
  }
 }
 function szSplit(t){
  // The central diagonal extends into a full-length rail at the handoff.
- const reach=ramp(t,1260,1375);
+ const reach=ramp(t,2770,2910);
  if(reach>0){
   ctx.save();ctx.translate(960,540);ctx.rotate(-Math.PI/4);
   const len=99+1140*reach;
@@ -360,9 +362,9 @@ function szSplit(t){
  }
 }
 function transition(t){
- if(t<=0||t>=1800)return;
+ if(t<=0||t>=runtime.transition)return;
  const mid=(W+H)*.5;
- const enter=ramp(t,0,310), exit=ramp(t,1320,1798);
+ const enter=ramp(t,0,365), exit=ramp(t,2850,runtime.transition-2);
  const edge=mid*enter+170*enter, slit=1730*exit;
  const rim=165*ramp(t,0,90)*(1-ramp(t,330,455));
  // The opening stroke grows from the middle, covering the previous scene.
@@ -373,7 +375,7 @@ function transition(t){
   szBand(mid-edge-rim*.87,mid,szBlue);szBand(mid,mid+edge+rim*.87,szRed);
   szWindow(mid-edge,mid+edge);
  }else{
-  const lip=168*ramp(t,1320,1440);
+  const lip=168*ramp(t,2850,2990);
   szBand(-20,mid-slit+lip,ink);szBand(mid+slit-lip,W+H+20,ink);
   szBand(-20,mid-slit+lip*.85,szBlue);szBand(mid+slit-lip*.85,W+H+20,szRed);
   ctx.beginPath();ctx.rect(-1,-1,W+2,H+2);
@@ -439,7 +441,7 @@ function gameHud(t){
 function handoff(t){
  const sinceWipe=t-runtime.opening;
  if(sinceWipe<0){opening(t);return}
- if(sinceWipe<850)opening(runtime.opening);
+ if(sinceWipe<stingerCut)opening(runtime.opening);
  else gameHud(Math.max(0,sinceWipe-runtime.transition));
  if(sinceWipe<runtime.transition)transition(sinceWipe);
 }
