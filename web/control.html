@@ -33,9 +33,9 @@
 <form method="dialog" class="modalHead"><h2 id="updateTitle">便携版更新</h2><button>关闭</button></form>
 <section><small id="updateVersion"></small><h3 id="updateStatus" role="status">正在读取版本…</h3>
 <progress id="updateProgress" value="0" max="100" hidden></progress>
-<p>每次启动会自动检查 GitHub 正式版。点「下载新版」后可以关闭此面板，保持导播服务运行即可。更新包不会自动安装。</p>
-<p>收播后，退出无边框输出和导播服务，备份「导播台设置.json」，再把新包完整解压到原目录。重启后核对赛程、队徽和接线。</p></section>
-<footer><a href="https://github.com/mqqqishere/shenzhen-league-director/releases/latest" target="_blank" rel="noopener noreferrer">GitHub 发布页 ↗</a><button id="updateCheck">检查更新</button><button id="updateDownload" class="primary" hidden>下载新版</button><button id="updateFolder" class="primary" hidden>打开更新包文件夹</button></footer>
+<p>每次启动会自动检查 GitHub 正式版。更新不会打断直播，赛程、队徽和接线设置会保留。</p>
+<p id="updateInstructions"></p></section>
+<footer><a href="https://github.com/mqqqishere/shenzhen-league-director/releases/latest" target="_blank" rel="noopener noreferrer">GitHub 发布页 ↗</a><button id="updateCheck">检查更新</button><button id="updateDownload" class="primary" hidden>下载新版</button><button id="updateCancel" hidden>取消自动安装</button><button id="updateFolder" class="primary" hidden>打开更新包文件夹</button></footer>
 </dialog>
 <dialog id="tutorial" aria-labelledby="tutorialTitle">
  <div class="tourHead"><h2 id="tutorialTitle">新手教程</h2><button id="closeTutorial" aria-label="关闭新手教程">关闭</button></div>

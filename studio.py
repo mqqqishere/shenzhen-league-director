@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import urlopen
 
 import websocket
+import installer
 from updates import Updater
 from upstream.game_state import StatsHoldover, parse_scoreboard
 
@@ -238,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
             body=json.loads(self.rfile.read(n))
             if self.path=='/api/updates':
                 operation=body['cmd']
-                if operation in ('check','download'):
+                if operation in ('check','download','install','cancel'):
                     studio.updates.start(operation)
                 elif operation=='folder' and studio.updates.folder.is_dir():
                     os.startfile(studio.updates.folder)
@@ -324,6 +325,8 @@ def serve():
         raise
     MAPS=json.loads((WEB/'maps.json').read_text(encoding='utf8'))
     studio=Studio(opts.data_dir)
+    studio.updates.can_install=bool(getattr(sys,'frozen',False) and not opts.no_browser
+        and opts.data_dir.resolve()==ROOT and Path(sys.executable).name==installer.APP)
     studio.updates.start('check')
     threading.Thread(target=studio.receive,daemon=True).start()
     if opts.no_browser:server.serve_forever();return
@@ -336,10 +339,50 @@ def serve():
     ttk.Label(pane,text='比赛期间请保持此窗口运行。',padding=(0,10)).pack(anchor='w')
     ttk.Button(pane,text='打开导播台',command=lambda:webbrowser.open(host)).pack(fill='x')
     ttk.Button(pane,text='？ 新手教程',command=lambda:webbrowser.open(host+'/?tutorial=1')).pack(fill='x',pady=5)
+    status=ttk.Label(pane,text='',wraplength=295)
+    status.pack(anchor='w')
+    def update_notice():
+        info=studio.updates.snapshot()
+        msg=''
+        if info['status']=='scheduled':
+            msg=info['latest']+' 已就绪，退出后自动安装。'
+        elif info['pending']:
+            msg='正在下载更新 '+str(info['percent'])+'%'
+        elif info['status']=='available':
+            msg='发现 '+info['latest']+'，可在导播台右上角更新。'
+        status.configure(text=msg)
+        root.after(700,update_notice)
+    update_notice()
     def quit_app():
-        if messagebox.askyesno('退出导播服务','退出将中断节目输出。确定结束本次导播？'):
-            with studio.cv:studio.running=False;studio.touch()
-            server.shutdown();server.server_close();root.destroy()
+        info=studio.updates.snapshot()
+        extra='\n退出后将自动安装 '+info['latest']+'。' if info['pending'] else ''
+        if not messagebox.askyesno('退出导播服务','退出将中断节目输出。确定结束本次导播？'+extra):
+            return
+        finish(info['pending'])
+    def finish(waiting):
+        info=studio.updates.snapshot()
+        if info['pending'] and info['status']=='downloading':
+            root.protocol('WM_DELETE_WINDOW',lambda:None)
+            root.after(500,lambda:finish(True))
+            return
+        root.protocol('WM_DELETE_WINDOW',quit_app)
+        if info['status']=='scheduled':
+            while installer.companion_running(opts.port):
+                if not messagebox.askretrycancel('准备更新','请先关闭「深圳联赛 · 无边框节目」，再点「重试」。取消将返回导播台。'):
+                    return
+            try:
+                installer.launch(ROOT,studio.updates.release,opts.port)
+            except (OSError,ValueError) as error:
+                messagebox.showerror('更新助手启动失败',str(error)+'\n可在导播台取消自动安装后退出。')
+                return
+        elif waiting and info['status']=='failed':
+            messagebox.showwarning('更新失败','更新下载或校验失败，已保留当前版本。')
+        with studio.cv:studio.running=False;studio.touch()
+        server.shutdown();server.server_close();root.destroy()
     root.protocol('WM_DELETE_WINDOW',quit_app);webbrowser.open(host);root.mainloop()
 
-if __name__=='__main__':serve()
+if __name__=='__main__':
+    if sys.argv[1:2]==['--apply-update']:
+        installer.apply_update(*sys.argv[2:])
+    else:
+        serve()

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REPOSITORY = "mqqqishere/shenzhen-league-director"
 LATEST = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 ASSET = "SZLeagueDirector-Windows-x64.zip"
@@ -90,8 +90,10 @@ def download(release, folder, progress):
 
 
 class Updater:
-    def __init__(self, data_dir):
+    def __init__(self, data_dir, can_install=False):
         self.folder = data_dir / "更新包"
+        self.can_install = can_install
+        self.pending = False
         self.lock = threading.Lock()
         self.release = None
         self.status = "idle"
@@ -100,14 +102,25 @@ class Updater:
     def snapshot(self):
         with self.lock:
             return dict(version=VERSION, status=self.status, percent=self.percent,
+                        canInstall=self.can_install, pending=self.pending,
                         latest=self.release.tag if self.release else "")
 
     def start(self, operation):
         with self.lock:
-            if self.status in ("checking", "downloading"):
+            if operation == "cancel":
+                self.pending = False
+                if self.status == "scheduled":
+                    self.status = "ready"
                 return
-            if operation == "download" and self.release is None:
+            if self.status in ("checking", "downloading", "scheduled"):
+                return
+            if operation == "install" and not self.can_install:
+                raise ValueError("请从便携版主程序启动自动安装。")
+            if operation in ("install", "download") and self.release is None:
                 raise ValueError("请先检查更新。")
+            self.pending = operation == "install"
+            if self.pending:
+                operation = "download"
             self.status = "downloading" if operation == "download" else "checking"
             self.percent = 0
         threading.Thread(target=self.run, args=(operation,), daemon=True).start()
@@ -119,9 +132,13 @@ class Updater:
     def run(self, operation):
         try:
             if operation == "download":
-                download(self.release, self.folder, self.set_progress)
+                archive = download(self.release, self.folder, self.set_progress)
+                if self.pending:
+                    from installer import validate_zip
+                    with zipfile.ZipFile(archive) as source:
+                        validate_zip(source)
                 with self.lock:
-                    self.status = "ready"
+                    self.status = "scheduled" if self.pending else "ready"
             else:
                 release = latest_release()
                 with self.lock:
@@ -129,4 +146,5 @@ class Updater:
                     self.status = "available" if release else "current"
         except Exception:
             with self.lock:
+                self.pending = False
                 self.status = "failed" if operation == "download" else "offline"
