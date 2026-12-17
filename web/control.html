@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>深圳联赛 · 现场导播台</title><link rel="icon" href="/assets/league.png"><link rel="stylesheet" href="/desk.css"></head><body>
+<header class="top"><div class="identity"><img src="/assets/league.png" alt="深圳联赛赛徽"><div><strong>深圳联赛</strong><small>SHENZHEN LEAGUE</small></div></div><span class="divider"></span><span class="product">赛事导播台</span><div class="headerEnd"><button id="updatesButton" title="管理版本更新">版本更新</button><span id="connection" class="signal">连接中</span><time id="clock">--:--:--</time><button id="helpTutorial" aria-label="打开新手教程"><b aria-hidden="true">?</b> 新手教程</button></div></header>
+<main><section class="toolbar"><div><div class="eyebrow"><i></i> BROADCAST CONTROL</div><h1>现场导播</h1></div><div class="toolbarTools"><button id="config">接线设置</button><button id="output">OBS 透明输出 ↗</button><button class="primary" id="cleanOutput">无边框输出</button></div></section>
+<section class="monitors">
+<article class="monitor onair"><div class="bar"><span><b class="tally red"></b> 正在播出</span><strong id="liveTitle">赛事待机</strong><small>PROGRAM</small></div><div class="screen"><iframe title="正播叠层监看" src="/program?monitor=1"></iframe></div><div class="monitorFoot"><span id="liveNote">节目叠层监看</span><span id="elapsed">00:00</span></div></article>
+<article class="monitor preview"><div class="bar"><span><b class="tally blue"></b> 待播预览</span><strong id="previewTitle">比赛开场</strong><small>PREVIEW</small></div><div class="screen"><iframe id="pv" title="待播场景预览" src="/program?preview=1"></iframe></div><div class="monitorFoot"><span id="previewNote">演练底图与示例数据仅供预览</span><span>静音监看</span></div></article>
+</section>
+<section class="lower"><div class="bank box"><div class="sectionHead"><h2>场景库</h2><small>选中场景即可预览</small></div><div id="scenes" class="scenes"></div>
+<div class="configuration"><label>比赛地图 <select id="map"></select></label><button id="scheduleBtn">赛程与队徽</button></div></div>
+<div class="takeBox box"><div class="sectionHead"><h2>播出控制</h2><small id="takeState">就绪</small></div>
+<div class="seg" role="group" aria-label="切换方式"><button data-style="wipe" aria-pressed="true">赛徽转场</button><button data-style="cut" aria-pressed="false">直接切换</button></div>
+<button id="take" class="primary" disabled>播出 · 比赛开场 <kbd>↵</kbd></button><button id="safe" class="safe">立即回待机 <kbd>Esc</kbd></button></div></section>
+<section class="layers box"><div><div class="eyebrow plain">GAME LAYER</div><h2>游戏内比分 HUD</h2></div><div class="hudInfo"><strong id="hudState">等待连接</strong><span id="hudDetail">Mushao1010 / valorant-hud</span></div><label class="layoutPicker">待播 HUD 样式<select id="hudLayout"><option value="league">联赛选手卡</option><option value="original">原版选手卡＋顶部比分</option></select></label><button id="hudToggle" role="switch" aria-checked="true"><i></i><span>随游戏显示</span></button></section>
+<div class="statusline"><span id="outCount">节目输出连接 0</span><span id="notice" role="status" aria-live="polite">正在连接本机导播服务</span></div>
+</main>
+<dialog id="wire"><form method="dialog" class="modalHead"><h2>接线设置</h2><button aria-label="关闭接线设置">关闭</button></form>
+<section><h3>直播伴侣接线</h3><div id="wiringSteps"><ol class="quickSteps">
+<li>完整解压后，启动导播台。在首页点<strong>「无边框输出」</strong>，点「选择游戏窗口」选游戏或干净的观战窗口。接了采集卡可点「选择采集卡」。</li>
+<li>右侧看到游戏画面后，点<strong>「进入无边框输出」</strong>。节目窗口会退到后台。保持它运行，导播可以继续看游戏和控制台。</li>
+<li>在抖音直播伴侣的「添加素材」中选<strong>「窗口捕获」</strong>，只选<strong>「深圳联赛 · 无边框节目」</strong>，铺满 <strong>1920×1080</strong> 画布。游戏和 HUD 已经合成。切一次待机和游戏实况，试录检查解说、游戏声和转场音效。</li>
+</ol></div><button id="companionHelp">查看接线图</button></section>
+<details class="planDetails"><summary>OBS 浏览器源及备用窗口</summary><p>在 OBS 底层放游戏捕获，上方添加浏览器源，粘贴节目地址，宽度填 1920，高度填 1080。用浏览器直接打开透明节目时可能看到白底。直播伴侣请使用首页的「无边框输出」。</p><div class="copyrow"><input id="programURL" readonly aria-label="节目地址"><button id="copy" type="button">复制地址</button></div><small id="copyStatus" role="status"></small><p>如需在普通浏览器窗口合成游戏画面，可使用备用入口。</p><button id="windowOut">打开游戏合成页 ↗</button></details>
+<section><h3>独立 HUD 发送端</h3><p>两台电脑接同一局域网。观战机 A 打开 ValorantHud v2.0.0beta8，进入「作为发送端」，选好游戏窗口，点「开始读取计分板」。确认能读到选手后，在连接方式选「手动连接」，点「确认无误后开始发送数据」，复制界面显示的地址，例如 <code>ws://192.168.1.50:8765</code>。 导播机 B 打开「接线设置」，将 A 复制的地址粘贴到「WebSocket 广播地址」并保存。收到选手数据后，等一次准备阶段的比分读取，在导播台底部核对「观战比分」。预览选「原版选手卡＋顶部比分」，点「播出」。</p><label class="field">WebSocket 广播地址<input id="ws" placeholder="ws://192.168.1.50:8765"></label><label class="field">原版图片目录（可选）<input id="skin" placeholder="原 HUD 项目中的 images 文件夹"></label><small>留空使用内置素材。选择原项目图片目录可加载自定义素材。</small></section>
+<section><h3>赛徽转场音量</h3><label class="level"><input id="stingerVolume" type="range" min="0" max="100" step="5" aria-label="赛徽转场音量"><output id="levelValue" for="stingerVolume">100%</output></label><small>开场末尾和单独切场共用此音量。0% 为静音。</small></section>
+<footer><span id="wireMsg" role="status"></span><button class="primary" id="saveWire">保存设置</button></footer></dialog>
+<dialog id="schedule"><form method="dialog" class="modalHead"><h2>赛程与队徽</h2><button>关闭</button></form>
+<section><label class="matchPicker"><strong>本场对阵</strong><select id="activeMatch" aria-label="本场对阵"></select></label>
+<div class="pair" id="pair"></div><div class="pairFoot"><small>左右对应观战席位 1–5 和 6–10。</small><button id="swapTeams">交换左右</button></div></section>
+<details id="teamLibrary" class="planDetails"><summary>战队资料</summary><form class="teamCreator" id="newTeamForm"><label>战队名称<input id="newTeamName" placeholder="输入新队名" maxlength="40" required></label><label>简称（选填）<input id="newTeamTag" placeholder="英文简称" maxlength="40"></label><button id="addTeam">＋ 新增战队</button></form><small id="teamCount"></small><div id="teams"></div></details>
+<details class="planDetails"><summary>比赛安排 · 北京时间</summary><div id="matches"></div><button id="addMatch">添加场次</button></details>
+<footer><label><input id="demo" type="checkbox"> 标注模拟赛程</label><button class="primary" id="savePlan">保存并同步到待机和 HUD</button></footer><p id="planMsg" role="status"></p></dialog>
+<dialog id="updates" aria-labelledby="updateTitle">
+<form method="dialog" class="modalHead"><h2 id="updateTitle">便携版更新</h2><button>关闭</button></form>
+<section><small id="updateVersion"></small><h3 id="updateStatus" role="status">正在读取版本…</h3>
+<progress id="updateProgress" value="0" max="100" hidden></progress>
+<p>每次启动会自动检查 GitHub 正式版。点「下载新版」后可以关闭此面板，保持导播服务运行即可。更新包不会自动安装。</p>
+<p>收播后，退出无边框输出和导播服务，备份「导播台设置.json」，再把新包完整解压到原目录。重启后核对赛程、队徽和接线。</p></section>
+<footer><a href="https://github.com/mqqqishere/shenzhen-league-director/releases/latest" target="_blank" rel="noopener noreferrer">GitHub 发布页 ↗</a><button id="updateCheck">检查更新</button><button id="updateDownload" class="primary" hidden>下载新版</button><button id="updateFolder" class="primary" hidden>打开更新包文件夹</button></footer>
+</dialog>
+<dialog id="tutorial" aria-labelledby="tutorialTitle">
+ <div class="tourHead"><h2 id="tutorialTitle">新手教程</h2><button id="closeTutorial" aria-label="关闭新手教程">关闭</button></div>
+ <div class="tourLayout"><nav id="lessonNav" aria-label="教程章节"></nav><article id="lessonContent" tabindex="-1" aria-live="polite"></article></div>
+ <footer class="tourFoot"><a href="/guide" target="_blank" rel="noopener">完整操作手册 ↗</a><span id="lessonPage"></span><button id="lessonPrev">上一步</button><button class="primary" id="lessonNext">下一步</button></footer>
+</dialog>
+<script src="/teams.js"></script><script src="/desk.js"></script><script src="/updates.js"></script><script src="/tutorial.js"></script></body></html>

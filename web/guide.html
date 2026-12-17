@@ -1,0 +1,54 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>深圳联赛导播台 · 操作手册</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101217;color:#f1f2f6;font:16px/1.75 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}main{max-width:900px;margin:auto;padding:44px 24px 80px}header{border-top:4px solid #697dff}h1{font-size:36px;margin:18px 0 0}h2{font-size:22px;margin:32px 0 5px}h3{font-size:17px;margin:17px 0 2px}p,ol{margin:6px 0;color:#d1d6e2}li{padding:3px 0}code,kbd{background:#262c3b;border-radius:4px;padding:2px 6px;overflow-wrap:anywhere}a{color:#a4b1ff}aside{padding:14px 18px;border-left:3px solid #ff666b;background:#1e222c}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #454955;text-align:left;vertical-align:top;padding:9px 6px}th{font-size:14px;color:#adb6cd}nav{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}@media print{body{background:white;color:#181922}main{max-width:none;padding:5mm}p,li,th,td,aside{color:#222}code,kbd,aside{background:#eee}a{color:#23409a}h2,h3{break-after:avoid}nav{display:none}}
+figure{margin:12px 0 24px}figure img{max-width:100%;height:auto;max-height:390px;display:block;border-radius:4px}figcaption{font-size:13px;color:#b4bfd4;margin-top:6px}@media print{figure{break-inside:avoid}figcaption{color:#333}}
+.browserSize{margin:10px 0 5px;padding:4px 12px;border-left:3px solid #869aff}.browserSize strong{font-size:1.12em}
+</style><main><header><h1>现场导播操作手册</h1><p>深圳联赛 · Windows x64 · 节目画布 1920 × 1080</p></header>
+<nav><a href="#companion">直播伴侣接线</a><a href="#first">首次设置</a><a href="#match-setup">赛前设置</a><a href="#dual">双机连接</a><a href="#hud">接入计分板</a><a href="#run">比赛当天</a><a href="#fix">现场排查</a></nav>
+<h2 id="companion">直播伴侣接线</h2>
+<ol class="quickSteps">
+<li>完整解压后，启动导播台。在首页点<strong>「无边框输出」</strong>，点「选择游戏窗口」选游戏或干净的观战窗口。接了采集卡可点「选择采集卡」。</li>
+<li>右侧看到游戏画面后，点<strong>「进入无边框输出」</strong>。节目窗口会退到后台。保持它运行，导播可以继续看游戏和控制台。</li>
+<li>在抖音直播伴侣的「添加素材」中选<strong>「窗口捕获」</strong>，只选<strong>「深圳联赛 · 无边框节目」</strong>，铺满 <strong>1920×1080</strong> 画布。游戏和 HUD 已经合成。切一次待机和游戏实况，试录检查解说、游戏声和转场音效。</li>
+</ol><figure><img src="/tutorial/clean-setup.png" width="650" alt="选择游戏窗口或采集卡，预览后进入无边框输出"></figure>
+<aside><strong>比赛当天只记三个动作</strong><br>点击场景，看右侧待播预览，再按「播出」。临时中断时点「立即回待机」或按 <kbd>Esc</kbd>。</aside>
+<h2 id="first">首次接线</h2>
+<ol><li>解压整包，双击 <strong>启动深圳联赛导播台.exe</strong>。默认浏览器会打开控制台，另一个小窗口负责维持本机服务。比赛期间保持服务窗口运行。</li>
+<li>点右上角「？ 新手教程」可播放切场演示，也可以直接选「赛前设置」或「直播伴侣接线」。</li></ol>
+<h2 id="match-setup">赛前设置 · 战队、赛程和地图</h2>
+<p>在导播机主页找到「场景库」。先点下方的<strong>「赛程与队徽」</strong>，把演练用的队伍和场次换成这次比赛的资料。</p>
+<ol>
+<li><strong>改队名、换队徽。</strong>展开「战队资料」，在已有队伍那一行直接改队名和英文简称，点该行队徽可换图。要加新队，在上方填写战队名称，点「＋ 新增战队」。</li>
+<li><strong>排赛程。</strong>展开「比赛安排 · 北京时间」。已有场次可以直接改。增加比赛就点「添加场次」，在新行填写开赛日期和时间、选择左队和右队。用「移除」删掉多余的示例场次。</li>
+<li><strong>选本场并保存。</strong>在上方「本场对阵」选即将开打的场次，核对两边的队名和队徽。观战席位 1–5 对应左队，6–10 对应右队。正式比赛取消勾选「标注模拟赛程」，点「保存并同步到待机和 HUD」。到待机预览核对对阵和倒计时。下一场开打前，在这里选新场次并保存。</li>
+<li><strong>改本局地图。</strong>回到主页，在「场景库」下方的<strong>「比赛地图」</strong>下拉框选图。看到「地图已更新」就已保存。点「比赛开场」，在右侧待播预览核对地图，准备开播时再点「播出」。同一场打到第二张图，也在这里换图。</li>
+</ol>
+<p><strong>倒计时和高亮怎么走？</strong> 时间按北京时间计算。例如填 20:00 开赛，19:55 待机页会显示 00:05:00。保存「本场对阵」后，时刻表持续高亮这场，到点停在 00:00:00。换场时选下一场并保存。比赛延期就在「比赛安排」改开赛时间并保存。尚未指定本场时，待机页自动高亮下一场待开赛的比赛。打开「？ 新手教程」，点视频下方的「手动切换下一场」即可观看操作实录。</p>
+<h3 id="dual">观战机 A 与导播机 B 如何连接</h3>
+<ol><li>两台电脑接同一局域网。观战机 A 打开 ValorantHud v2.0.0beta8，进入「作为发送端」，选好游戏窗口，点「开始读取计分板」。确认能读到选手后，在连接方式选「手动连接」，点「确认无误后开始发送数据」，复制界面显示的地址，例如 <code>ws://192.168.1.50:8765</code>。</li><li>导播机 B 打开「接线设置」，将 A 复制的地址粘贴到「WebSocket 广播地址」并保存。收到选手数据后，等一次准备阶段的比分读取，在导播台底部核对「观战比分」。预览选「原版选手卡＋顶部比分」，点「播出」。</li><li>A 的 HDMI 输出显示观战画面，接到采集卡的 HDMI 输入，采集卡 USB 端接 B。如果 B 已经收到一份干净的观战预览，也可以直接使用那个窗口。</li><li>导播台和直播软件都在 B 上运行。B 负责合成游戏视频、队徽、赞助牌和比分。更换队徽只需在 B 保存一次，之后保持 OBS 或伴侣采集同一份节目输出。</li></ol>
+<h3>使用 OBS</h3>
+<ol><li>在 OBS 建立一个赛事场景。底层放游戏采集，选中 VALORANT 观战画面。</li><li>上方添加「浏览器」来源。在导播台点「接线设置 → OBS 浏览器源及备用窗口 → 复制地址」，将地址粘贴到 OBS。默认地址为 <code data-program-url>http://127.0.0.1:17826/program</code>。取消「本地文件」，宽高填 <strong>1920、1080</strong>，可将帧率设为 60。将来源适配画布并锁定两层。</li><li>开场与转场音效来自该浏览器源。在导播台「接线设置 → 赛徽转场音量」可把转场调轻或静音，再点「保存设置」。这个滑杆也适用于直播伴侣窗口。根据现场混音路由在 OBS 监听或录制检查音量。游戏声、解说继续走已有音轨。若旧的联赛叠层或独立 HUD 捕获也在场景内，首次设置时将重复来源隐藏。</li><li>导播台底部显示「节目输出连接 1」或更多时，切到待机，再切到游戏实况，检查 OBS 预览中的游戏底图、赛徽和赞助牌。</li></ol>
+<p>双机使用采集卡时，第一步的 OBS 底层来源选「视频采集设备」，设备选 B 上接收观战画面的采集卡。</p>
+<h2 id="hud">接入 Mushao1010 的 HUD</h2>
+<p>在「待播 HUD 样式」选择「原版选手卡＋顶部比分」，右边立即预览。确认后按「播出」送入节目。左右两块队牌分别覆盖游戏自带的回合分，队标、队名靠外，分数靠内，中间保留游戏的原生计时器和爆能器提示。</p>
+<p>beta8 在准备阶段从计分板读取双方回合分，随选手数据一起广播。回合中沿用最近一次有效读数。首次等待读数、广播中断或新图尚无比分时，节目露出游戏原分。</p>
+<ol><li>在游戏机启动原 <strong>valorant-hud 发送端</strong>，选择游戏窗口并开始读取。若位置偏移，在发送端校准计分板，确认对局栏位于上下两队之间，再开启发送。</li><li>beta8 默认端口为 8765。同机使用 ws://127.0.0.1:8765，双机复制观战机发送端显示的局域网地址。</li><li>便携包已包含原版选手卡素材。要在顶部显示回合比分，请选「原版选手卡＋顶部比分」，核对预览后点「播出」。</li><li>看到「正在接收」和人数后，选择「游戏实况」。选手按槽位 1–5、6–10 分列两侧。关掉「随游戏显示」会一起隐藏选手卡、两队信息和比分，赛徽与赞助牌继续显示。</li></ol>
+<p>队名和队徽由导播台的节目输出合成。在直播伴侣捕获无边框节目，或在 OBS 添加节目浏览器源，即可看到保存后的更新。原 HUD 发送端继续广播选手数据，队伍资料由导播台维护。实时数据中断时，选手卡自动收起，已保存的对阵信息继续显示。「随游戏显示」开关控制两者。</p>
+<p>右侧待播预览可以展示演练底图和模拟选手。正式节目在断线或超过 8.5 秒未收到选手更新时会收起选手卡。导播服务中断时，节目页也会让出游戏原生比分位置。重新启动导播服务后，先在待机核对连接和观战读数，再播出游戏实况。</p>
+<h2 id="run">比赛当天的顺序</h2>
+<table><tr><th>时机</th><th>导播员操作</th><th>观众画面</th></tr>
+<tr><td>开播前</td><td>检查节目输出连接、模拟标记、HUD 状态和声音。先录十秒回看。</td><td>待机赛程、队徽、倒计时与赞助轮播。</td></tr>
+<tr><td>比赛开始</td><td>选择「比赛开场」，点击「播出」。</td><td>地图展开 → 有声赛徽转场 → 游戏实况。约第 9.05 秒切底图，第 10 秒完成，无须再点游戏。</td></tr>
+<tr><td>局间赞助</td><td>选「赞助商连播」并播出。</td><td>雷蛇、京东 MALL、旺旺依次循环，每家 7 秒。</td></tr>
+<tr><td>返回游戏</td><td>选「游戏实况」，选「赛徽转场」或「直接切换」，再播出。</td><td>游戏、左上赛徽、左侧赞助牌和实时 HUD。</td></tr>
+<tr><td>临时暂停</td><td>点「立即回待机」。</td><td>立即盖住游戏画面和比分层。</td></tr></table>
+<p><kbd>1</kbd> 待机 · <kbd>2</kbd> 开场 · <kbd>3</kbd> 实况 · <kbd>4</kbd> 赞助。数字键只选预览，<kbd>Enter</kbd> 送出，<kbd>Esc</kbd> 回待机。在输入框或设置弹窗中不会触发场景快捷键。</p>
+<h2>版本更新</h2><p>启动时会自动比较 GitHub 最新正式版。点击导播台右上角的版本号，检查或下载新版。SHA-256 校验通过后点「打开更新包文件夹」。收播后退出无边框窗口和导播服务，备份「导播台设置.json」，将新版解压到原目录，再启动并核对资料。断网时可照常导播。</p>
+<h2 id="fix">现场排查</h2>
+<ul><li><strong>OBS 看见导播按钮。</strong> 检查来源地址是否以 <code>/program</code> 结尾。控制台和观众节目有各自的地址。</li>
+<li><strong>游戏画面是空的。</strong> 正播监看中的格子代表透明区域。直播伴侣请捕获无边框节目并核对输入窗口。OBS 请检查浏览器源下方的游戏采集。</li>
+<li><strong>收到了选手卡，仍显示游戏原分。</strong> 检查观战机是否为 beta8、是否已开始发送数据，以及计分板上下两队之间的对局栏是否已对齐。默认在长、短准备时间读取。首个有效读数到达后，顶部队牌会自动更新。</li>
+<li><strong>HUD 已连接但没有卡片。</strong> 检查发送端是否已完成标定、当前计分板是否可识别、人数是否大于零，以及「随游戏显示」是否打开。导播台会自动重连广播。</li>
+<li><strong>节目输出连接为零。</strong> 检查无边框节目是否仍在运行，或核对 OBS 的节目地址。该数值表示已连接的节目页面，实际推流状态请在直播软件确认。</li>
+<li><strong>导播页被关掉。</strong> 服务窗口点「打开导播台」即可继续。关闭控制网页不会停止节目。关闭服务后请重新启动，节目从待机开始。</li></ul>
+<p>先用本机试录确认抓到正确的游戏窗口和音轨，再正式开播。本机网页服务只监听回环地址，所有选手数据由现场发送端提供。</p>
+<p><a href="https://github.com/Mushao1010/valorant-hud">上游 HUD 项目及标定说明</a> · <a href="https://obsproject.com/kb/browser-source">OBS 浏览器源说明</a> · <a href="https://streamingtool.douyin.com/docs/guide_window">直播伴侣窗口捕获说明</a></p></main><script>if(location.protocol==='http:'){for(const item of document.querySelectorAll('[data-program-url]'))item.textContent=location.origin+'/program'}</script></html>

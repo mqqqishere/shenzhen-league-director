@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.spec
+*.exe
+*.dll
+*.tmp
+*.part
+*.zip
+导播台设置.json
+更新包/
+.env*
+Thumbs.db
