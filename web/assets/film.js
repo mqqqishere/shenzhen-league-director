@@ -227,34 +227,176 @@ function opening(t,still=false){
  identity(motion.brand,still);mapCaption(motion.brand);
  footer('中国 · 深圳','SHENZHEN, CN');
 }
-function band(lo,hi,col){
+// The 450 x 450 master has nine inlaid pieces. Part 4 is both the middle
+// stroke of the S and the diagonal of the Z. All positions are absolute
+// in time so the OBS source and each monitor can seek independently.
+const sInk = [
+ // part, pen direction in the master, projected start/end, pen in/out (ms)
+ [0,-1, 1,-264, 136,  45,121],
+ [5, 1, 1, 199, 510, 103,161],
+ [4, 1,-1,-133, 133, 144,196],
+ [3, 1, 1, 385, 705, 179,229],
+ [6,-1, 1,-142, 266, 208,269]
+];
+const zInk = new Path2D('M49 141 V69 Q49 49 69 49 H381 Q401 49 401 69 V103 L178 325 H401 V381 Q401 401 381 401 H69 Q49 401 49 381 V347 L272 125 H49 Z');
+const zStrokes = [
+  [[49,85],[401,85],478,555],
+  [[366,84],[63,387],542,629],
+  [[49,364],[401,364],626,690]
+];
+const szPaper='#fcfcfa', szBlue='#1226ff', szRed='#ff101b';
+function inkTile(i){
+ const p=emblemParts[i];
+ ctx.drawImage(p.bitmap,p.x,p.y,p.w,p.h);
+}
+function drawLeagueS(t){
+ for(const [i,u,v,lo,hi,a,b] of sInk){
+  if(t<=a)continue;
+  ctx.save();
+  if(t<b){
+   // Cut perpendicular to each stroke, including both illustrated bends.
+   const limit=mix(lo,hi,ramp(t,a,b))/Math.SQRT2;
+   ctx.rotate(Math.atan2(v,u));
+   ctx.beginPath();ctx.rect(-900,-900,900+limit,1800);ctx.clip();
+   ctx.rotate(-Math.atan2(v,u));
+  }
+  inkTile(i);
+  ctx.restore();
+ }
+}
+function drawLeagueZ(t){
+ // Extend the original corner pieces while the full Z is being written.
+ // Its temporary bridges slip behind the S at the two crossings.
+ if(t<=478)return;
+ ctx.save();
+
+ ctx.beginPath();
+ for(const [[x,y],[ex,ey],a,b] of zStrokes){
+  if(t<=a)continue;
+  const k=ramp(t,a,b);
+  if(y===ey){
+   ctx.rect(x-1,y-57,(ex-x+3)*k,115);
+  }else{
+   const d=47,px=mix(x,ex,k),py=mix(y,ey,k);
+   ctx.moveTo(x-d,y-d);ctx.lineTo(x+d,y+d);ctx.lineTo(px+d,py+d);ctx.lineTo(px-d,py-d);ctx.closePath();
+  }
+ }
+ ctx.clip();
+ ctx.lineWidth=12;ctx.lineJoin='round';ctx.strokeStyle=szPaper;ctx.stroke(zInk);
+ ctx.fillStyle='#040406';ctx.fill(zInk);
+ inkTile(1);inkTile(7);
+ ctx.restore();
+}
+// A pair of oversized ribbon turns carries the two colours all the way
+// to the edges. Each turn matches the 45-degree axis of the original S.
+function szCorner(t,reverse){
+ ctx.save();
+ if(reverse){ctx.translate(W,H);ctx.rotate(Math.PI)}
+ const start=reverse?330:110;
+ const settle=1-Math.pow(1-sat((t-start)/550),3);
+ const travel=(1-settle)*500+ramp(t,1170,1540)*610;
+ ctx.translate(-travel,-travel);
+ const hue=reverse?szRed:szBlue;
+ const turn=new Path2D('M-85 825 L502 238 Q591 149 502 60 L340 -102');
+ ctx.strokeStyle='#e8e9ed';ctx.lineWidth=2;
+ for(let i=0;i<3;i++){
+  ctx.save();ctx.translate(-226-i*23,0);ctx.stroke(turn);ctx.restore();
+ }
+ ctx.save();ctx.translate(-351,0);ctx.strokeStyle=hue;ctx.lineWidth=96;ctx.stroke(turn);ctx.restore();
+ ctx.save();ctx.translate(-429,0);ctx.strokeStyle='#090910';ctx.lineWidth=9;ctx.stroke(turn);ctx.restore();
+ // Hairline echo and a short moving colour registration on the outer rail.
+ ctx.save();ctx.translate(-226,0);
+ ctx.setLineDash([124,1600]);ctx.lineDashOffset=-mix(120,1040,ramp(t,start,1260));
+ ctx.strokeStyle=hue;ctx.lineWidth=4;ctx.stroke(turn);ctx.restore();
+ ctx.restore();
+}
+function szBand(lo,hi,color){
  if(hi<=lo)return;
- const d=570;
- poly([[lo+d,0],[hi+d,0],[hi,H],[lo,H]],col);
+ poly([[lo,0],[hi,0],[hi-H,H],[lo-H,H]],color);
+}
+function szWindow(lo,hi){
+ ctx.beginPath();ctx.moveTo(lo,0);ctx.lineTo(hi,0);
+ ctx.lineTo(hi-H,H);ctx.lineTo(lo-H,H);ctx.closePath();ctx.clip();
+}
+function szSignature(t){
+ const join=ramp(t,753,850), settle=ramp(t,689,850), lift=ramp(t,1140,1280);
+ const k=1.48-.27*ramp(t,264,463)-.19*settle+.11*lift;
+ const rotation=(1-ramp(t,315,465))*Math.PI/4;
+ ctx.save();ctx.translate(960,540-108*(settle-lift));ctx.scale(k,k);
+ ctx.rotate(rotation);ctx.translate(-225,-225);
+ if(join<1){
+  ctx.globalAlpha=1-.88*ramp(t,476,565);
+  drawLeagueS(t);
+  ctx.globalAlpha=1;
+  drawLeagueZ(t);
+ }
+ if(join>0){
+  // Restore the nine unmodified tiles with a solid expanding diagonal mask.
+  // The shared bar stays black while the ribbons lock over the Z.
+  ctx.save();
+  if(join<1)szWindow(450-320*join,450+320*join);
+  rect(-10,-10,470,470,szPaper);
+  for(let i=0;i<9;i++)inkTile(i);
+  ctx.restore();
+ }
+ ctx.restore();
+ for(const [id,y,w,delay] of [['zh',698,398,0],['en',813,391,40]]){
+  const f=ramp(t,751+delay,858+delay)-ramp(t,1100+delay,1218+delay);
+  if(f<=0)continue;
+  const h=w*pics[id].height/pics[id].width;
+  ctx.save();ctx.beginPath();ctx.rect(960-w/2-1,y-1,w+2,h+2);ctx.clip();
+  ctx.drawImage(pics[id+'Black'],960-w/2,y+(t<1000?1:-1)*(1-f)*(h+3),w,h);
+  ctx.restore();
+ }
+}
+function szSplit(t){
+ // The central diagonal extends into a full-length rail at the handoff.
+ const reach=ramp(t,1260,1375);
+ if(reach>0){
+  ctx.save();ctx.translate(960,540);ctx.rotate(-Math.PI/4);
+  const len=99+1140*reach;
+  rect(-len,-49,len*2,98,szPaper);rect(-len,-42,len*2,84,'#040406');
+  ctx.restore();
+ }
 }
 function transition(t){
- // At 650–1080 ms the opaque plate covers every pixel. OBS cuts at 850 ms.
- const lead=mix(-830,2160,ramp(t,0,635));
- const tail=mix(-820,2160,ramp(t,1110,1800));
- band(tail-136,lead+149,blue);band(tail-81,lead+88,red);band(tail-20,lead+5,'#101118');band(tail,lead,ivory);
- ctx.save();ctx.beginPath();ctx.moveTo(tail+570,0);ctx.lineTo(lead+570,0);ctx.lineTo(lead,H);ctx.lineTo(tail,H);ctx.closePath();ctx.clip();
- // Large parallel cuts extend the diagonal rhythm of the actual emblem.
- for(let i=0;i<4;i++)band(1407+i*76,1413+i*76,'#d8d9d9');
- band(1520,1540,red);band(-360,-333,blue);
- const progress=ramp(t,135,675)*(1-ramp(t,1070,1630));
- const k=.86,cx=960,cy=451;
- emblemParts.forEach((p,i)=>{
-   const v=ramp(progress,Math.min(.25,(i%4)*.055),1);
-   const sign=(p.x+p.w*.5<224?-1:1),offset=sign*(1-v)*(540+58*(i%3));
-   ctx.drawImage(p.bitmap,cx-225*k+p.x*k+offset,cy-225*k+p.y*k-offset*.82,p.w*k,p.h*k)
- });
- const typeAlpha=ramp(t,460,670)*(1-ramp(t,1100,1360));
- ctx.globalAlpha=typeAlpha;
- for(const [id,y,w] of [['zh',675,405],['en',792,398]]){
-   ctx.drawImage(pics[id+'Black'],960-w/2,y,w,w*pics[id].height/pics[id].width);
+ if(t<=0||t>=1800)return;
+ const mid=(W+H)*.5;
+ const enter=ramp(t,0,310), exit=ramp(t,1320,1798);
+ const edge=mid*enter+170*enter, slit=1730*exit;
+ const rim=165*ramp(t,0,90)*(1-ramp(t,330,455));
+ // The opening stroke grows from the middle, covering the previous scene.
+ // On exit the same diagonal opens outwards onto the incoming scene.
+ ctx.save();
+ if(exit===0){
+  szBand(mid-edge-rim,mid+edge+rim,ink);
+  szBand(mid-edge-rim*.87,mid,szBlue);szBand(mid,mid+edge+rim*.87,szRed);
+  szWindow(mid-edge,mid+edge);
+ }else{
+  const lip=168*ramp(t,1320,1440);
+  szBand(-20,mid-slit+lip,ink);szBand(mid+slit-lip,W+H+20,ink);
+  szBand(-20,mid-slit+lip*.85,szBlue);szBand(mid+slit-lip*.85,W+H+20,szRed);
+  ctx.beginPath();ctx.rect(-1,-1,W+2,H+2);
+  ctx.moveTo(mid-slit,0);ctx.lineTo(mid+slit,0);ctx.lineTo(mid+slit-H,H);ctx.lineTo(mid-slit-H,H);ctx.closePath();
+  ctx.clip('evenodd');
  }
- ctx.restore()
+ rect(0,0,W,H,szPaper);
+ szCorner(t,false);szCorner(t,true);
+ if(exit===0){
+  szSignature(t);szSplit(t);
+ }else{
+  for(const sign of [-1,1]){
+   ctx.save();
+   const edge=mid+sign*slit;
+   if(sign<0)szWindow(-1,edge+2);else szWindow(edge-2,W+H+1);
+   const d=sign*slit*.5;ctx.translate(d,d);
+   szSignature(t);szSplit(t);
+   ctx.restore();
+  }
+ }
+ ctx.restore();
 }
+
 function sponsorFrame(t){
  const n=Math.floor(t/7000)%partners.length,u=t%7000,partner=partners[n],isRazer=partner.dark;
  base();

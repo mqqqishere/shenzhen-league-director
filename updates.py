@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 REPOSITORY = "mqqqishere/shenzhen-league-director"
 LATEST = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 ASSET = "SZLeagueDirector-Windows-x64.zip"
