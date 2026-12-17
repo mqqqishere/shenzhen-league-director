@@ -270,21 +270,6 @@ function printPiece(c,i){
  const p=emblemParts[i];
  c.drawImage(p.bitmap,p.x,p.y,p.w,p.h);
 }
-function material(ids,z=false){
- const n=768,tex=ribbonSurface(n),mask=ribbonSurface(n);
- const face=tex.getContext('2d'),c=mask.getContext('2d');
- face.translate(n/2,n/2);face.scale(1.5,1.5);face.translate(-225,-225);
- if(z){face.fillStyle='#040406';face.fill(zInk)}
- for(const i of ids)printPiece(face,i);
- // The paper edge continues to separate the two inks at the crossings.
- for(let j=0;j<24;j++){
-  const a=TAU*j/24;
-  c.drawImage(tex,9.5*Math.cos(a),9.5*Math.sin(a));
- }
- c.globalCompositeOperation='source-in';c.fillStyle=szPaper;c.fillRect(0,0,n,n);
- c.globalCompositeOperation='source-over';c.drawImage(tex,0,0);
- return mask;
-}
 function szTitle(t){
  for(const [id,y,w,delay] of [['zh',705,398,0],['en',820,391,40]]){
   const f=ramp(t,172+delay,355+delay)-ramp(t,675+delay,842+delay);
@@ -308,104 +293,135 @@ function szPanel(side,offset,color){
  if(color){ctx.fillStyle=color;ctx.fill()}else ctx.clip();
 }
 
-// All nine pieces start at the coordinates of the supplied mark. The S
-// keeps its diagonal axis. The Z takes the shared centre stroke with it.
+// Cache the two poses. Turn only the printed S in the second pose, while
+// the ink is fully erased. The visible shapes never spin through an angle.
 function prepareRibbons(){
- const s=material([0,5,4,3,6]), z=material([1,7],true);
- function flat(ids,shade,bridge=false){
-  const tex=ribbonSurface(768), c=tex.getContext('2d');
-  c.setTransform(1.5,0,0,1.5,46.5,46.5);
-  if(bridge){c.fillStyle=ink;c.fill(zInk)}
+ function print(ids,angle=0,bridge=false){
+  const page=ribbonSurface(768),c=page.getContext('2d');
+  c.translate(384,384);c.scale(1.5,1.5);
+  if(angle)c.rotate(angle);
+  c.translate(-225,-225);
+  if(bridge){c.fillStyle='#040406';c.fill(zInk)}
   for(const i of ids)printPiece(c,i);
-  if(shade){
-   c.globalCompositeOperation='source-in';c.fillStyle=shade;
-   c.fillRect(-30,-30,510,510);
-  }
-  return tex;
+  return page;
  }
- return {crest:flat([0,1,2,3,4,5,6,7,8]),s,z,
-         blue:flat([0,5,4,3,6],szBlue),red:flat([1,7],szRed,true)};
-}
-// Each moving edge is a continuous stepped mask. Its short horizontal
-// strokes share the ends of the letter strokes, including the 45° mitres.
-const sEdge=[[-335,0],[-159,0],[-149,26],[-123,26],[-112,7],[-95,7],
- [-87,-14],[-38,-14],[-32,30],[-22,30],[-14,15],[25,15],[32,-25],
- [98,-25],[109,9],[141,9],[150,0],[335,0]];
-const zEdge=[[-275,0],[-172,0],[-163,25],[-140,25],[-126,11],[-107,11],
- [-95,-16],[-24,-16],[-16,24],[-8,24],[0,9],[25,9],[33,-21],[103,-21],
- [113,12],[146,12],[155,0],[275,0]];
-function cutInk(texture){
- ctx.drawImage(texture,-256,-256,512,512);
-}
-function szCursor(isS,p){
- const outline=isS?sEdge:zEdge, color=isS?szBlue:szRed;
- const face=isS?ribbons.s:ribbons.z, tint=isS?ribbons.blue:ribbons.red;
- const x=isS?mix(-277,293,p):mix(-225,249,p);
- const angle=isS?Math.PI/4:0;
- ctx.save();
- // Work in the direction of the cut. Undo this frame before drawing
- // the printed surface, so neither the S nor the Z ever turns.
- if(isS)ctx.rotate(-angle);
- function imprint(offset,image,clear=false){
-  ctx.save();ctx.beginPath();
-  ctx.moveTo(-420,-360);
-  for(const [y,dx] of outline)ctx.lineTo(x+offset+dx,y);
-  ctx.lineTo(-420,360);ctx.closePath();ctx.clip();
-  if(clear)rect(-405,-405,810,810,szPaper);
-  if(isS)ctx.rotate(angle);
-  cutInk(image);ctx.restore();
+ function solid(page,color){
+  const copy=ribbonSurface(page.width),c=copy.getContext('2d');
+  c.drawImage(page,0,0);c.globalCompositeOperation='source-in';
+  c.fillStyle=color;c.fillRect(0,0,copy.width,copy.height);
+  return copy;
  }
- imprint(12,tint,isS);
- imprint(-14,face);
- // Pairs of thin leading strokes and long tapered tails follow the mask.
- // They shorten into the last corner without a pause at the end.
- const gain=ramp(p,0,.16)*(1-ramp(p,.84,1));
- const tracks=isS?[[-139,26,103,6],[-119,26,53,2],[-31,30,141,3],[-24,30,68,7],[117,9,103,4],[127,9,52,2]]
-                :[[-155,25,111,5],[-145,25,47,2],[-15,24,110,3],[118,12,117,5],[131,12,75,2]];
- if(gain>0){
-  ctx.globalAlpha=gain;
-  for(const [y,dx,len,h] of tracks){
-   const a=x+dx+11,b=a+len*gain;
-   poly([[a,y],[b,y],[b-h,y+h],[a-h,y+h]],color);
-   if(h>=5)rect(b+8,y,6,6,ink);
+ const crest=print([0,1,2,3,4,5,6,7,8]);
+ const s=print([0,5,4,3,6],Math.PI/4),z=print([1,7],0,true);
+ return {crest,s,z,blue:solid(s,szBlue),red:solid(z,szRed),
+         left:solid(crest,szBlue),right:solid(crest,szRed)};
+}
+// Both sides share one stepped cutting edge and one set of timing curves.
+// In cursor space x always grows outwards. Counter-mirror the ink only.
+const szEdge=[[-266,0],[-168,0],[-158,24],[-134,24],[-121,12],[-103,12],
+ [-94,-21],[-31,-21],[-22,28],[-10,28],[0,11],[24,11],[34,-17],[99,-17],
+ [110,16],[142,16],[155,0],[266,0]];
+const szRails=[[-155,24,102,6],[-142,24,56,2],[-18,28,148,4],
+ [0,11,73,2],[115,16,119,6],[127,16,55,2]];
+function szCursor(side,x,gap,zoom,energy,strength,split,shear=0){
+ const left=side<0,color=left?szBlue:szRed;
+ const face=split?(left?ribbons.s:ribbons.z):ribbons.crest;
+ const tint=split?(left?ribbons.blue:ribbons.red):(left?ribbons.left:ribbons.right);
+ const nose=ramp(x,0,76), depth=nose*(.67+.66*energy);
+ ctx.save();ctx.scale(side,1);
+ ctx.beginPath();ctx.rect(0,-380,850,760);ctx.clip();
+ function stamp(offset,image,slip=0){
+  ctx.save();ctx.beginPath();ctx.moveTo(-4,-300);
+  for(const [y,dx] of szEdge)ctx.lineTo(x+offset+dx*depth,y);
+  ctx.lineTo(-4,300);ctx.closePath();ctx.clip();
+  ctx.translate(gap,0);ctx.scale(side*zoom,zoom);
+  ctx.drawImage(image,-256,-256,512,512);
+  if(Math.abs(slip)>.05){
+   // A few narrow cuts lag the main strokes, then catch them on the rebound.
+   // Their edges stay sharp even in a still frame or an OBS slow replay.
+   for(const [y,h,d] of [[-136,13,1],[5,6,-.76],[130,20,.8]]){
+    const dx=d*slip*side;
+    ctx.save();ctx.beginPath();ctx.rect(-246,y,492,h);ctx.clip();
+    rect(-246,y-1,492,h+2,szPaper);
+    ctx.drawImage(tint,dx*1.32-256,-256,512,512);
+    ctx.drawImage(image,dx-256,-256,512,512);
+    ctx.restore();
+   }
   }
-  ctx.beginPath();
-  for(const [y,dx] of outline.slice(1,-1))ctx.lineTo(x+dx-12,y);
-  ctx.lineWidth=2.5;ctx.strokeStyle=szPaper;ctx.stroke();
-  for(const s of [-1,1]){
-   const y=(isS?174:190)*s;
-   rect(x-1,y-11,2,22,color);rect(x-8,y-1,16,2,color);
-   rect(x-32,y-1,15,2,color);
+  ctx.restore();
+ }
+ stamp((12+7*energy)*nose,tint);
+ stamp(-(10+9*energy)*nose,face,shear);
+ // Short, hard-edged extensions of the three strokes are longest at speed.
+ if(strength>0){
+  ctx.globalAlpha=strength;
+  for(const [y,dx,len,h] of szRails){
+   const a=x+dx*depth+10*nose;
+   const b=a+len*(.48+.73*energy)*strength;
+   const tail=Math.max(0,a-15-61*energy);
+   poly([[tail,y],[b,y],[b-h,y+h],[tail-h,y+h]],color);
+   if(h>=4){
+    rect(b+9,y,6,6,ink);
+    rect(b+24,y,len*.2*energy,2,color);
+   }
+  }
+  if(nose>0){
+   ctx.beginPath();
+   for(const [y,dx] of szEdge.slice(1,-1))ctx.lineTo(x+dx*depth-(9+9*energy)*nose,y);
+   ctx.lineWidth=2.4;ctx.strokeStyle=szPaper;ctx.stroke();
+  }
+  for(const sy of [-1,1]){
+   const y=sy*189;
+   rect(x-1,y-10,2,20,color);rect(x-8,y-1,16,2,color);
+   rect(x-34,y-1,16,2,color);
   }
  }
  ctx.restore();
 }
+const szBreak=1410,szOpen=2240;
 function szScan(t,travel){
- const lift=ramp(t,720,1060), cy=430+110*lift;
- const scale=1.06+.14*lift+.12*(1-ramp(t,0,360));
- const s=sat((t-750)/735), z=sat((t-1390)/850);
- // Leave velocity in the split. The masks, letters and both halves of
- // the matte continue in one movement through the live cut at 2200 ms.
- const spread=271*ramp(z,0,.86)+79*z*z+travel;
- if(z>0){
-  const k=scale*(1+.24*ramp(z,0,.72));
-  ctx.save();ctx.translate(960+spread,cy);ctx.scale(k,k);
-  if(z<1)szCursor(false,z);else cutInk(ribbons.z);
-  ctx.restore();
+ const lift=ramp(t,723,995);
+ const cy=430+110*lift;
+ const k=1.46;
+ ctx.save();ctx.translate(960,cy);
+ if(t<840){
+  const size=1.06+.18*(1-ramp(t,0,455))-.068*ramp(t,642,800)+.22*ramp(t,800,997);
+  ctx.scale(size,size);
+  ctx.drawImage(ribbons.crest,-256,-256,512,512);
+ }else if(t<szBreak){
+  // Pull in, resist, then collapse the last shared stroke into the seam.
+  const p=sat((t-840)/(szBreak-840));
+  const progress=.16*p+.42*ramp(p,0,.46)+.42*ramp(p,.58,1);
+  const size=.992+.22*ramp(t,800,997)-.14*ramp(p,.48,.92);
+  const energy=.3+.55*Math.pow(Math.sin(p*Math.PI*1.15),2)+.64*ramp(p,.65,1);
+  ctx.scale(k,k);
+  for(const side of [-1,1])szCursor(side,243*(1-progress),0,size/k,energy,ramp(p,0,.16),false);
+ }else{
+  const p=sat((t-szBreak)/(szOpen-szBreak));
+  // Push off fast, keep the type readable through the slower middle beat,
+  // and accelerate the tips of the strokes into the live reveal.
+  const write=.22*p+.53*(1-Math.pow(1-p,6))+.25*ramp(p,.28,.73);
+  const energy=.25+.78*(1-ramp(p,.02,.42))+.64*ramp(p,.47,.71);
+  const surge=ramp(p,0,.29)-ramp(p,.29,.65);
+  const gap=181+55*surge+58*Math.pow(p,2.5)+travel/k;
+  const zoom=1+.079*surge;
+  const slip=-38*(ramp(p,.05,.21)-ramp(p,.21,.39))+26*(ramp(p,.47,.57)-ramp(p,.57,.7));
+  ctx.scale(k,k);
+  for(const side of [-1,1]){
+   if(p<1)szCursor(side,464*write,gap,zoom,energy,1-ramp(p,.70,1),true,slip);
+   else ctx.drawImage(side<0?ribbons.s:ribbons.z,side*gap-256,-256,512,512);
+  }
  }
- ctx.save();ctx.translate(960-spread,cy);ctx.scale(scale,scale);
- if(s<1){
-  cutInk(ribbons.crest);
-  if(s>0)szCursor(true,s);
- }else cutInk(ribbons.s);
  ctx.restore();
  szTitle(t);
 }
+
 function transition(t){
  if(t<=0||t>=runtime.transition)return;
  const mid=(W+H)*.5,enter=ramp(t,0,365);
  const edge=1670*enter,rim=165*ramp(t,0,90)*(1-ramp(t,330,455));
- const u=sat((t-2240)/1110), travel=u*(206+1250*u);
+ const u=sat((t-szOpen)/1110);
+ const travel=211*u+98*ramp(u,0,.21)+1150*ramp(u,.27,1);
  ctx.save();
  if(!travel){
   szBand(mid-edge-rim,mid+edge+rim,ink);
