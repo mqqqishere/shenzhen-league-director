@@ -228,66 +228,6 @@ function opening(t,still=false){
  identity(motion.brand,still);mapCaption(motion.brand);
  footer('中国 · 深圳','SHENZHEN, CN');
 }
-// The 450 x 450 master has nine inlaid pieces. Part 4 is both the middle
-// stroke of the S and the diagonal of the Z. All positions are absolute
-// in time so the OBS source and each monitor can seek independently.
-const sInk = [
- // part, pen direction in the master, projected start/end, pen in/out (ms)
- [0,-1, 1,-264, 136,  72,196],
- [5, 1, 1, 199, 510, 164,264],
- [4, 1,-1,-133, 133, 236,321],
- [3, 1, 1, 385, 705, 292,375],
- [6,-1, 1,-142, 266, 340,440]
-];
-const zInk = new Path2D('M49 141 V69 Q49 49 69 49 H381 Q401 49 401 69 V103 L178 325 H401 V381 Q401 401 381 401 H69 Q49 401 49 381 V347 L272 125 H49 Z');
-const zStrokes = [
-  [[49,85],[401,85],1295,1430],
-  [[366,84],[63,387],1408,1557],
-  [[49,364],[401,364],1552,1660]
-];
-const szPaper='#fcfcfa', szBlue='#1226ff', szRed='#ff101b';
-function inkTile(i){
- const p=emblemParts[i];
- ctx.drawImage(p.bitmap,p.x,p.y,p.w,p.h);
-}
-function drawLeagueS(t){
- for(const [i,u,v,lo,hi,a,b] of sInk){
-  if(t<=a)continue;
-  ctx.save();
-  if(t<b){
-   // Cut perpendicular to each stroke, including both illustrated bends.
-   const limit=mix(lo,hi,ramp(t,a,b))/Math.SQRT2;
-   ctx.rotate(Math.atan2(v,u));
-   ctx.beginPath();ctx.rect(-900,-900,900+limit,1800);ctx.clip();
-   ctx.rotate(-Math.atan2(v,u));
-  }
-  inkTile(i);
-  ctx.restore();
- }
-}
-function drawLeagueZ(t){
- // Extend the original corner pieces while the full Z is being written.
- // Its temporary bridges slip behind the S at the two crossings.
- if(t<=zStrokes[0][2])return;
- ctx.save();
-
- ctx.beginPath();
- for(const [[x,y],[ex,ey],a,b] of zStrokes){
-  if(t<=a)continue;
-  const k=ramp(t,a,b);
-  if(y===ey){
-   ctx.rect(x-1,y-57,(ex-x+3)*k,115);
-  }else{
-   const d=47,px=mix(x,ex,k),py=mix(y,ey,k);
-   ctx.moveTo(x-d,y-d);ctx.lineTo(x+d,y+d);ctx.lineTo(px+d,py+d);ctx.lineTo(px-d,py-d);ctx.closePath();
-  }
- }
- ctx.clip();
- ctx.lineWidth=12;ctx.lineJoin='round';ctx.strokeStyle=szPaper;ctx.stroke(zInk);
- ctx.fillStyle='#040406';ctx.fill(zInk);
- inkTile(1);inkTile(7);
- ctx.restore();
-}
 // A pair of oversized ribbon turns carries the two colours all the way
 // to the edges. Each turn matches the 45-degree axis of the original S.
 function szCorner(t,reverse){
@@ -319,85 +259,174 @@ function szWindow(lo,hi){
  ctx.beginPath();ctx.moveTo(lo,0);ctx.lineTo(hi,0);
  ctx.lineTo(hi-H,H);ctx.lineTo(lo-H,H);ctx.closePath();ctx.clip();
 }
-function szSignature(t){
- // Give the upright S, its tilted pose, the Z and the crest distinct holds.
- const join=ramp(t,2035,stingerCut), settle=ramp(t,2000,stingerCut), lift=ramp(t,2670,2810);
- const k=1.62-.14*ramp(t,830,1105)-.46*settle+.11*lift;
- const rotation=(1-ramp(t,830,1105))*Math.PI/4;
- ctx.save();ctx.translate(960,540-108*(settle-lift));ctx.scale(k,k);
- ctx.rotate(rotation);ctx.translate(-225,-225);
- if(join<1){
-  ctx.globalAlpha=1-.92*ramp(t,1290,1440);
-  drawLeagueS(t);
-  ctx.globalAlpha=1;
-  drawLeagueZ(t);
+const zInk=new Path2D('M49 141 V69 Q49 49 69 49 H381 Q401 49 401 69 V103 L178 325 H401 V381 Q401 401 381 401 H69 Q49 401 49 381 V347 L272 125 H49 Z');
+const szPaper='#fcfcfa',szBlue='#1226ff',szRed='#ff101b';
+let ribbons;
+function ribbonSurface(width){
+ const tile=document.createElement('canvas');tile.width=tile.height=width;
+ return tile;
+}
+function printPiece(c,i){
+ const p=emblemParts[i];
+ c.drawImage(p.bitmap,p.x,p.y,p.w,p.h);
+}
+function material(ids,z=false){
+ const n=768,tex=ribbonSurface(n),mask=ribbonSurface(n);
+ const face=tex.getContext('2d'),c=mask.getContext('2d');
+ face.translate(n/2,n/2);face.scale(1.5,1.5);face.translate(-225,-225);
+ if(z){face.fillStyle='#040406';face.fill(zInk)}
+ for(const i of ids)printPiece(face,i);
+ // The paper edge continues to separate the two inks at the crossings.
+ for(let j=0;j<24;j++){
+  const a=TAU*j/24;
+  c.drawImage(tex,9.5*Math.cos(a),9.5*Math.sin(a));
  }
- if(join>0){
-  // Restore the nine unmodified tiles with a solid expanding diagonal mask.
-  // The shared bar stays black while the ribbons lock over the Z.
-  ctx.save();
-  if(join<1)szWindow(450-320*join,450+320*join);
-  rect(-10,-10,470,470,szPaper);
-  for(let i=0;i<9;i++)inkTile(i);
-  ctx.restore();
- }
- ctx.restore();
- for(const [id,y,w,delay] of [['zh',698,398,0],['en',813,391,40]]){
-  const f=ramp(t,2090+delay,2215+delay)-ramp(t,2620+delay,2740+delay);
+ c.globalCompositeOperation='source-in';c.fillStyle=szPaper;c.fillRect(0,0,n,n);
+ c.globalCompositeOperation='source-over';c.drawImage(tex,0,0);
+ return mask;
+}
+function szTitle(t){
+ for(const [id,y,w,delay] of [['zh',705,398,0],['en',820,391,40]]){
+  const f=ramp(t,172+delay,355+delay)-ramp(t,675+delay,842+delay);
   if(f<=0)continue;
   const h=w*pics[id].height/pics[id].width;
   ctx.save();ctx.beginPath();ctx.rect(960-w/2-1,y-1,w+2,h+2);ctx.clip();
-  ctx.drawImage(pics[id+'Black'],960-w/2,y+(t<2400?1:-1)*(1-f)*(h+3),w,h);
+  ctx.drawImage(pics[id+'Black'],960-w/2,y+(1-f)*(h+3),w,h);
   ctx.restore();
  }
 }
-function szSplit(t){
- // The central diagonal extends into a full-length rail at the handoff.
- const reach=ramp(t,2770,2910);
- if(reach>0){
-  ctx.save();ctx.translate(960,540);ctx.rotate(-Math.PI/4);
-  const len=99+1140*reach;
-  rect(-len,-49,len*2,98,szPaper);rect(-len,-42,len*2,84,'#040406');
-  ctx.restore();
- }
+
+function szSeam(shift){
+ const x=960+shift;
+ ctx.moveTo(x+340,-1);ctx.lineTo(x+29,310);ctx.lineTo(x+29,511);
+ ctx.lineTo(x-29,569);ctx.lineTo(x-29,770);ctx.lineTo(x-340,1081);
 }
-function transition(t){
- if(t<=0||t>=runtime.transition)return;
- const mid=(W+H)*.5;
- const enter=ramp(t,0,365), exit=ramp(t,2850,runtime.transition-2);
- const edge=mid*enter+170*enter, slit=1730*exit;
- const rim=165*ramp(t,0,90)*(1-ramp(t,330,455));
- // The opening stroke grows from the middle, covering the previous scene.
- // On exit the same diagonal opens outwards onto the incoming scene.
+function szPanel(side,offset,color){
+ const x=side<0?-10:W+10;
+ ctx.beginPath();szSeam(side*offset);
+ ctx.lineTo(x,H+1);ctx.lineTo(x,-1);ctx.closePath();
+ if(color){ctx.fillStyle=color;ctx.fill()}else ctx.clip();
+}
+
+// All nine pieces start at the coordinates of the supplied mark. The S
+// keeps its diagonal axis. The Z takes the shared centre stroke with it.
+function prepareRibbons(){
+ const s=material([0,5,4,3,6]), z=material([1,7],true);
+ function flat(ids,shade,bridge=false){
+  const tex=ribbonSurface(768), c=tex.getContext('2d');
+  c.setTransform(1.5,0,0,1.5,46.5,46.5);
+  if(bridge){c.fillStyle=ink;c.fill(zInk)}
+  for(const i of ids)printPiece(c,i);
+  if(shade){
+   c.globalCompositeOperation='source-in';c.fillStyle=shade;
+   c.fillRect(-30,-30,510,510);
+  }
+  return tex;
+ }
+ return {crest:flat([0,1,2,3,4,5,6,7,8]),s,z,
+         blue:flat([0,5,4,3,6],szBlue),red:flat([1,7],szRed,true)};
+}
+// Each moving edge is a continuous stepped mask. Its short horizontal
+// strokes share the ends of the letter strokes, including the 45° mitres.
+const sEdge=[[-335,0],[-159,0],[-149,26],[-123,26],[-112,7],[-95,7],
+ [-87,-14],[-38,-14],[-32,30],[-22,30],[-14,15],[25,15],[32,-25],
+ [98,-25],[109,9],[141,9],[150,0],[335,0]];
+const zEdge=[[-275,0],[-172,0],[-163,25],[-140,25],[-126,11],[-107,11],
+ [-95,-16],[-24,-16],[-16,24],[-8,24],[0,9],[25,9],[33,-21],[103,-21],
+ [113,12],[146,12],[155,0],[275,0]];
+function cutInk(texture){
+ ctx.drawImage(texture,-256,-256,512,512);
+}
+function szCursor(isS,p){
+ const outline=isS?sEdge:zEdge, color=isS?szBlue:szRed;
+ const face=isS?ribbons.s:ribbons.z, tint=isS?ribbons.blue:ribbons.red;
+ const x=isS?mix(-277,293,p):mix(-225,249,p);
+ const angle=isS?Math.PI/4:0;
  ctx.save();
- if(exit===0){
-  szBand(mid-edge-rim,mid+edge+rim,ink);
-  szBand(mid-edge-rim*.87,mid,szBlue);szBand(mid,mid+edge+rim*.87,szRed);
-  szWindow(mid-edge,mid+edge);
- }else{
-  const lip=168*ramp(t,2850,2990);
-  szBand(-20,mid-slit+lip,ink);szBand(mid+slit-lip,W+H+20,ink);
-  szBand(-20,mid-slit+lip*.85,szBlue);szBand(mid+slit-lip*.85,W+H+20,szRed);
-  ctx.beginPath();ctx.rect(-1,-1,W+2,H+2);
-  ctx.moveTo(mid-slit,0);ctx.lineTo(mid+slit,0);ctx.lineTo(mid+slit-H,H);ctx.lineTo(mid-slit-H,H);ctx.closePath();
-  ctx.clip('evenodd');
+ // Work in the direction of the cut. Undo this frame before drawing
+ // the printed surface, so neither the S nor the Z ever turns.
+ if(isS)ctx.rotate(-angle);
+ function imprint(offset,image,clear=false){
+  ctx.save();ctx.beginPath();
+  ctx.moveTo(-420,-360);
+  for(const [y,dx] of outline)ctx.lineTo(x+offset+dx,y);
+  ctx.lineTo(-420,360);ctx.closePath();ctx.clip();
+  if(clear)rect(-405,-405,810,810,szPaper);
+  if(isS)ctx.rotate(angle);
+  cutInk(image);ctx.restore();
  }
- rect(0,0,W,H,szPaper);
- szCorner(t,false);szCorner(t,true);
- if(exit===0){
-  szSignature(t);szSplit(t);
- }else{
-  for(const sign of [-1,1]){
-   ctx.save();
-   const edge=mid+sign*slit;
-   if(sign<0)szWindow(-1,edge+2);else szWindow(edge-2,W+H+1);
-   const d=sign*slit*.5;ctx.translate(d,d);
-   szSignature(t);szSplit(t);
-   ctx.restore();
+ imprint(12,tint,isS);
+ imprint(-14,face);
+ // Pairs of thin leading strokes and long tapered tails follow the mask.
+ // They shorten into the last corner without a pause at the end.
+ const gain=ramp(p,0,.16)*(1-ramp(p,.84,1));
+ const tracks=isS?[[-139,26,103,6],[-119,26,53,2],[-31,30,141,3],[-24,30,68,7],[117,9,103,4],[127,9,52,2]]
+                :[[-155,25,111,5],[-145,25,47,2],[-15,24,110,3],[118,12,117,5],[131,12,75,2]];
+ if(gain>0){
+  ctx.globalAlpha=gain;
+  for(const [y,dx,len,h] of tracks){
+   const a=x+dx+11,b=a+len*gain;
+   poly([[a,y],[b,y],[b-h,y+h],[a-h,y+h]],color);
+   if(h>=5)rect(b+8,y,6,6,ink);
+  }
+  ctx.beginPath();
+  for(const [y,dx] of outline.slice(1,-1))ctx.lineTo(x+dx-12,y);
+  ctx.lineWidth=2.5;ctx.strokeStyle=szPaper;ctx.stroke();
+  for(const s of [-1,1]){
+   const y=(isS?174:190)*s;
+   rect(x-1,y-11,2,22,color);rect(x-8,y-1,16,2,color);
+   rect(x-32,y-1,15,2,color);
   }
  }
  ctx.restore();
 }
+function szScan(t,travel){
+ const lift=ramp(t,720,1060), cy=430+110*lift;
+ const scale=1.06+.14*lift+.12*(1-ramp(t,0,360));
+ const s=sat((t-750)/735), z=sat((t-1390)/850);
+ // Leave velocity in the split. The masks, letters and both halves of
+ // the matte continue in one movement through the live cut at 2200 ms.
+ const spread=271*ramp(z,0,.86)+79*z*z+travel;
+ if(z>0){
+  const k=scale*(1+.24*ramp(z,0,.72));
+  ctx.save();ctx.translate(960+spread,cy);ctx.scale(k,k);
+  if(z<1)szCursor(false,z);else cutInk(ribbons.z);
+  ctx.restore();
+ }
+ ctx.save();ctx.translate(960-spread,cy);ctx.scale(scale,scale);
+ if(s<1){
+  cutInk(ribbons.crest);
+  if(s>0)szCursor(true,s);
+ }else cutInk(ribbons.s);
+ ctx.restore();
+ szTitle(t);
+}
+function transition(t){
+ if(t<=0||t>=runtime.transition)return;
+ const mid=(W+H)*.5,enter=ramp(t,0,365);
+ const edge=1670*enter,rim=165*ramp(t,0,90)*(1-ramp(t,330,455));
+ const u=sat((t-2240)/1110), travel=u*(206+1250*u);
+ ctx.save();
+ if(!travel){
+  szBand(mid-edge-rim,mid+edge+rim,ink);
+  szBand(mid-edge-rim*.87,mid,szBlue);szBand(mid,mid+edge+rim*.87,szRed);
+  szWindow(mid-edge,mid+edge);
+  rect(0,0,W,H,szPaper);
+  szCorner(t,false);szCorner(t,true);
+ }else{
+  const lip=Math.min(118,travel*.31);
+  for(const side of [-1,1]){
+   szPanel(side,travel-lip,ink);
+   szPanel(side,travel-lip*.85,side<0?szBlue:szRed);
+   szPanel(side,travel,szPaper);
+   ctx.save();szPanel(side,travel);ctx.translate(side*travel,0);
+   szCorner(t,side>0);ctx.restore();
+  }
+ }
+ szScan(t,travel);
+ ctx.restore();
+}
+
 
 function sponsorFrame(t){
  const n=Math.floor(t/7000)%partners.length,u=t%7000,partner=partners[n],isRazer=partner.dark;
@@ -452,6 +481,7 @@ function render(mode,t){
 const ready=(async()=>{
  await Promise.all(Object.entries(sourceImages).map(async([k,src])=>pics[k]=await loadImage(src)));
  await Promise.all(emblemParts.map(async(p)=>p.bitmap=await loadImage(p.image)));
+ ribbons=prepareRibbons();
  for(const id of ['zh','en']){
   const s=document.createElement('canvas');s.width=pics[id].width;s.height=pics[id].height;const c=s.getContext('2d');c.drawImage(pics[id],0,0);c.globalCompositeOperation='source-in';c.fillStyle='#090a0c';c.fillRect(0,0,s.width,s.height);pics[id+'Black']=s;
  }
